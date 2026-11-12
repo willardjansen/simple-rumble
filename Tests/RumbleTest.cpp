@@ -254,8 +254,8 @@ void testClickIsAudible()
     const auto full = highEnergyDb (1.0f);
     std::cout << "         high-band energy: 0% " << juce::String (none, 1) << " dB, 30% "
               << juce::String (some, 1) << " dB, 100% " << juce::String (full, 1) << " dB" << std::endl;
-    check (some > none + 6.0, "30% clearly adds attack (+" + juce::String (some - none, 1) + " dB above 2 kHz)");
-    check (full > none + 15.0, "100% adds a lot (+" + juce::String (full - none, 1) + " dB above 2 kHz)");
+    check (some > none + 12.0, "30% clearly adds attack (+" + juce::String (some - none, 1) + " dB above 2 kHz)");
+    check (full > none + 22.0, "100% adds a lot (+" + juce::String (full - none, 1) + " dB above 2 kHz)");
 }
 
 void testVelocity()

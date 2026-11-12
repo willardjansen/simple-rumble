@@ -249,7 +249,7 @@ float RumbleEngine::renderVoice (Voice& v, const Settings& s, float& clickOut) n
     {
         const auto tickHz = 1200.0 + 2300.0 * std::exp (-tSec / 0.002);
         const auto tick = (float) std::sin (juce::MathConstants<double>::twoPi * v.clickPhase)
-                        * (float) std::exp (-tSec / 0.0025);
+                        * (float) std::exp (-tSec / 0.003);
         v.clickPhase += tickHz / sr;
         v.clickPhase -= std::floor (v.clickPhase);
 
@@ -258,7 +258,7 @@ float RumbleEngine::renderVoice (Voice& v, const Settings& s, float& clickOut) n
         v.clickHp += 0.3f * (n - v.clickHp);
         const auto hiss = (n - v.clickHp) * (float) std::exp (-tSec / 0.004);
 
-        click = s.click * (0.8f * tick + 0.6f * hiss);
+        click = s.click * (1.4f * tick + 1.0f * hiss);
     }
 
     auto y = (float) amp * osc * v.gain;
