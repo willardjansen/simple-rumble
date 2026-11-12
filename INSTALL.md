@@ -29,7 +29,8 @@ Simple Rumble is an **instrument**. Put it on an instrument track (Cubase) or a 
 track (Live), program a kick on every beat and pick a preset. The envelope Length of
 1/4 fills the gap between kicks at the host tempo.
 
-**Drag bar to DAW** renders one loopable bar of kick + rumble at the current tempo.
+**Drag loop to track**: click, hold and drag it onto an audio track. It drops one
+loopable bar of kick + rumble at the current tempo. A plain click only shows a hint.
 
 ## Using your own kick (Kick In)
 

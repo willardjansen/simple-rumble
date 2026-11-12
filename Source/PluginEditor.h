@@ -25,22 +25,32 @@
 #include <vector>
 
 //==============================================================================
-/** Drag it into the DAW: renders one loopable bar of kick + rumble to a WAV first. */
+/** Drag it into the DAW: renders one loopable bar of kick + rumble to a WAV first.
+    Drawn as a draggable item (grip, dashed edge, hand cursor) rather than a button, and a
+    plain click explains itself in a bubble, since clicking alone does nothing. */
 class DragLoopButton final : public juce::Component,
                              public juce::SettableTooltipClient
 {
 public:
-    explicit DragLoopButton (SimpleRumbleAudioProcessor& p) : processor (p) {}
+    explicit DragLoopButton (SimpleRumbleAudioProcessor&);
+
+    /** Message thread: repaints when the tempo shown on it changes. */
+    void update();
 
     void paint (juce::Graphics&) override;
     void mouseEnter (const juce::MouseEvent&) override   { repaint(); }
     void mouseExit (const juce::MouseEvent&) override    { repaint(); }
+    void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
-    void mouseUp (const juce::MouseEvent&) override      { dragging = false; }
+    void mouseUp (const juce::MouseEvent&) override;
 
 private:
+    void showHint();
+
     SimpleRumbleAudioProcessor& processor;
-    bool dragging = false;
+    bool dragging = false, dragged = false;
+    double shownBpm = 0.0;
+    std::unique_ptr<juce::BubbleMessageComponent> hint;
 };
 
 //==============================================================================

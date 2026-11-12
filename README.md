@@ -38,7 +38,8 @@ MIDI note ─► KICK (sine, pitch sweep, hold/decay, click, drive) ─┐
 The scope shows the last hit, one envelope length wide: Punch in blue, Rumble in red,
 the envelope in amber.
 
-**Drag bar to DAW** renders one bar of four kicks with their rumble at the current
+**Drag loop to track** (click, hold and drag it onto an audio track; a plain click only
+shows a hint) renders one bar of four kicks with their rumble at the current
 tempo, after a bar of run-in so the tail of the previous bar is already under the first
 kick. The WAV loops seamlessly. It always uses the synth kick.
 

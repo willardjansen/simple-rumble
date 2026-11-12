@@ -33,19 +33,101 @@ namespace
 }
 
 //==============================================================================
+DragLoopButton::DragLoopButton (SimpleRumbleAudioProcessor& p) : processor (p)
+{
+    setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+}
+
+void DragLoopButton::update()
+{
+    const auto bpm = std::round (processor.getBpm() * 10.0) / 10.0;
+
+    if (bpm != shownBpm)
+    {
+        shownBpm = bpm;
+        repaint();
+    }
+}
+
 void DragLoopButton::paint (juce::Graphics& g)
 {
-    const auto r = getLocalBounds().toFloat().reduced (0.5f);
+    const auto r = getLocalBounds().toFloat().reduced (1.0f);
     const auto over = isMouseOver();
+    const auto ink = over ? juce::Colours::black : Palette::accent();
 
     g.setColour (over ? Palette::accent() : Palette::panel());
-    g.fillRoundedRectangle (r, 4.0f);
-    g.setColour (Palette::accent());
-    g.drawRoundedRectangle (r, 4.0f, 1.0f);
+    g.fillRoundedRectangle (r, 5.0f);
 
-    g.setColour (over ? juce::Colours::black : Palette::accent());
-    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-    g.drawText (juce::String::fromUTF8 ("\xe2\x86\x93 DRAG BAR TO DAW"), getLocalBounds(), juce::Justification::centred);
+    // A dashed edge: something to pick up, not a button to press.
+    {
+        juce::Path edge;
+        edge.addRoundedRectangle (r, 5.0f);
+        juce::Path dashed;
+        const float dashes[] = { 4.0f, 3.0f };
+        juce::PathStrokeType (1.2f).createDashedStroke (dashed, edge, dashes, 2);
+        g.setColour (Palette::accent());
+        g.fillPath (dashed);
+    }
+
+    auto area = getLocalBounds().reduced (8, 3);
+
+    // Grip: two columns of three dots.
+    {
+        auto grip = area.removeFromLeft (10).toFloat();
+        g.setColour (ink);
+
+        for (int row = 0; row < 3; ++row)
+            for (int col = 0; col < 2; ++col)
+                g.fillEllipse (grip.getX() + (float) col * 5.0f,
+                               grip.getCentreY() - 6.0f + (float) row * 5.0f, 2.6f, 2.6f);
+    }
+
+    area.removeFromLeft (8);
+
+    const auto bpmText = juce::String (shownBpm, std::abs (shownBpm - std::round (shownBpm)) < 0.05 ? 0 : 1);
+    g.setColour (ink);
+    g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+    g.drawText ("DRAG LOOP TO TRACK", area.removeFromTop (area.getHeight() / 2 + 1), juce::Justification::bottomLeft);
+    g.setColour (ink.withAlpha (0.8f));
+    g.setFont (juce::FontOptions (11.0f));
+    g.drawText (juce::String::fromUTF8 ("1 bar \xc2\xb7 ") + bpmText + " BPM \xc2\xb7 WAV", area,
+                juce::Justification::topLeft);
+}
+
+void DragLoopButton::mouseDown (const juce::MouseEvent&)
+{
+    dragged = false;
+    hint.reset();
+}
+
+void DragLoopButton::mouseUp (const juce::MouseEvent&)
+{
+    dragging = false;
+
+    // A click without a drag does nothing by itself: say what to do instead.
+    if (! dragged)
+        showHint();
+}
+
+void DragLoopButton::showHint()
+{
+    auto* parent = getParentComponent();
+
+    if (parent == nullptr)
+        return;
+
+    hint = std::make_unique<juce::BubbleMessageComponent>();
+    hint->setColour (juce::BubbleComponent::backgroundColourId, Palette::panel().brighter (0.15f));
+    hint->setColour (juce::BubbleComponent::outlineColourId, Palette::accent());
+    parent->addChildComponent (*hint);
+
+    juce::AttributedString text;
+    text.append ("Hold the mouse button and drag this onto an audio track.\n",
+                 juce::FontOptions (14.0f, juce::Font::bold), juce::Colours::white);
+    text.append ("It drops one bar of four kicks with their rumble at the project tempo, "
+                 "ready to loop.", juce::FontOptions (13.0f), Palette::textDim());
+
+    hint->showAt (this, text, 5000, true, false);
 }
 
 void DragLoopButton::mouseDrag (const juce::MouseEvent& e)
@@ -54,6 +136,8 @@ void DragLoopButton::mouseDrag (const juce::MouseEvent& e)
         return;
 
     dragging = true;
+    dragged = true;
+    hint.reset();
 
     const auto preset = processor.getProgramName (processor.getCurrentProgram());
     const auto file = LoopRender::writeBar (processor.readSettings(), processor.getCurrentSampleRate(), preset);
@@ -71,9 +155,9 @@ SimpleRumbleAudioProcessorEditor::SimpleRumbleAudioProcessorEditor (SimpleRumble
 {
     addAndMakeVisible (view);
 
-    dragButton.setTooltip ("Drag into your DAW: one bar of four kicks with their rumble, rendered at the "
-                           "current tempo with a bar of run-in, so it loops seamlessly. Uses the synth "
-                           "kick even in Kick In mode.");
+    dragButton.setTooltip ("Click, hold and drag onto an audio track: one bar of four kicks with their "
+                           "rumble at the project tempo, rendered with a bar of run-in so it loops "
+                           "seamlessly. Uses the synth kick even in Kick In mode.");
     addAndMakeVisible (dragButton);
 
     // ---------------------------------------------------------------- header
@@ -180,7 +264,7 @@ SimpleRumbleAudioProcessorEditor::SimpleRumbleAudioProcessorEditor (SimpleRumble
 
     addToggle (clipToggle, "clip", "Clip", "The ceiling clipper. Off lets peaks through untouched.");
 
-    setSize (1120, 706);
+    setSize (1120, 710);
     timerCallback();
     startTimerHz (30);
 }
@@ -249,6 +333,7 @@ void SimpleRumbleAudioProcessorEditor::timerCallback()
     const auto synth = settings.source == RumbleEngine::sourceSynth;
 
     view.update (processor.getEngine(), settings, true);
+    dragButton.update();
 
     // The kick controls do nothing with Kick In.
     for (auto* k : kickKnobs)
@@ -299,7 +384,7 @@ void SimpleRumbleAudioProcessorEditor::paint (juce::Graphics& g)
 
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
-    g.drawText ("Simple Rumble", 16, 12, 170, 24, juce::Justification::centredLeft);
+    g.drawText ("Simple Rumble", 16, 21, 170, 24, juce::Justification::centredLeft);
 
     auto drawPanel = [&g] (juce::Rectangle<int> r, const juce::String& title, juce::Colour colour)
     {
@@ -346,13 +431,13 @@ void SimpleRumbleAudioProcessorEditor::resized()
     auto area = getLocalBounds().reduced (16);
 
     // ---------------------------------------------------------------- header
-    auto header = area.removeFromTop (30);
+    auto header = area.removeFromTop (34);
     header.removeFromLeft (170);
-    presetBox.setBounds (header.removeFromLeft (190).reduced (0, 3));
+    presetBox.setBounds (header.removeFromLeft (190).reduced (0, 5));
     header.removeFromLeft (gap);
-    sourceBox.setBounds (header.removeFromLeft (100).reduced (0, 3));
+    sourceBox.setBounds (header.removeFromLeft (100).reduced (0, 5));
     header.removeFromLeft (gap);
-    dragButton.setBounds (header.removeFromLeft (150).reduced (0, 3));
+    dragButton.setBounds (header.removeFromLeft (180));
     status.setBounds (header);
 
     area.removeFromTop (gap);
