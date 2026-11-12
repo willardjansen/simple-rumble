@@ -217,7 +217,7 @@ void RumbleEngine::startVoice (int note, float velocity, const Settings& s) noex
     voice.gain = 1.0f - juce::jlimit (0.0f, 1.0f, s.velocity) * (1.0f - juce::jlimit (0.0f, 1.0f, velocity));
 }
 
-float RumbleEngine::renderVoice (Voice& v, const Settings& s) noexcept
+float RumbleEngine::renderVoice (Voice& v, const Settings& s, float& clickOut) noexcept
 {
     if (! v.active)
         return 0.0f;
@@ -240,22 +240,34 @@ float RumbleEngine::renderVoice (Voice& v, const Settings& s) noexcept
     if (v.t > holdSamples)
         amp *= std::exp (-6.9078 * (v.t - holdSamples) / juce::jmax (1.0, s.decayMs * 0.001 * sr));
 
-    // Click: a 1.5 ms burst of high-passed noise.
+    // Click: a tonal tick (3.5 kHz falling to 1.2 kHz) plus a burst of high-passed noise,
+    // a few ms long. Returned separately: it goes in after the kick drive, which would
+    // otherwise flatten it under a kick that is already at full level.
     auto click = 0.0f;
 
-    if (s.click > 0.0f && tSec < 0.02)
+    if (s.click > 0.0f && tSec < 0.03)
     {
+        const auto tickHz = 1200.0 + 2300.0 * std::exp (-tSec / 0.002);
+        const auto tick = (float) std::sin (juce::MathConstants<double>::twoPi * v.clickPhase)
+                        * (float) std::exp (-tSec / 0.0025);
+        v.clickPhase += tickHz / sr;
+        v.clickPhase -= std::floor (v.clickPhase);
+
         v.noise = v.noise * 1664525u + 1013904223u;
         const auto n = (float) (v.noise >> 8) * (1.0f / 8388608.0f) - 1.0f;
         v.clickHp += 0.3f * (n - v.clickHp);
-        click = 0.7f * s.click * (n - v.clickHp) * (float) std::exp (-tSec / 0.0015);
+        const auto hiss = (n - v.clickHp) * (float) std::exp (-tSec / 0.004);
+
+        click = s.click * (0.8f * tick + 0.6f * hiss);
     }
 
-    auto y = ((float) amp * osc + click) * v.gain;
+    auto y = (float) amp * osc * v.gain;
+    click *= v.gain;
 
     if (v.fadeStep > 0.0f)
     {
         y *= v.fade;
+        click *= v.fade;
         v.fade -= v.fadeStep;
 
         if (v.fade <= 0.0f)
@@ -267,6 +279,7 @@ float RumbleEngine::renderVoice (Voice& v, const Settings& s) noexcept
     if (amp < 1.0e-5 && v.t > holdSamples)
         v.active = false;
 
+    clickOut += click;
     return y;
 }
 
@@ -461,8 +474,9 @@ void RumbleEngine::processRange (juce::AudioBuffer<float>& out, int start, int n
         }
         else
         {
-            const auto k = RumbleDsp::drive (renderVoice (voice, s) + renderVoice (fading, s),
-                                             s.kickDriveDb, kickDriveGain);
+            auto click = 0.0f;
+            const auto body = renderVoice (voice, s, click) + renderVoice (fading, s, click);
+            const auto k = RumbleDsp::drive (body, s.kickDriveDb, kickDriveGain) + click;
             kickMono[(size_t) i] = punchL[(size_t) i] = punchR[(size_t) i] = k;
         }
 

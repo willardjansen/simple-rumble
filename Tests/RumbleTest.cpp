@@ -222,6 +222,42 @@ void testKickDecay()
     check (db (after) < -50.0f && db (after) > -70.0f, "about -60 dB once hold + decay has passed (" + juce::String (db (after), 1) + " dB)");
 }
 
+void testClickIsAudible()
+{
+    section ("Kick: click");
+
+    // Energy above 2 kHz in the first 10 ms, with the default kick drive.
+    auto highEnergyDb = [] (float click)
+    {
+        auto& engine = freshEngine();
+        auto s = kickOnly();
+        s.click = click;
+        const auto out = render (engine, s, 20 * ms, { { 0 } });
+
+        RumbleDsp::LowPass hp1, hp2;   // 4th-order Butterworth high-pass at 2 kHz
+        hp1.setCutoff (sr, 2000.0f, 0.5412f);
+        hp2.setCutoff (sr, 2000.0f, 1.3066f);
+        auto sum = 0.0;
+
+        for (int i = 0; i < 10 * ms; ++i)
+        {
+            const auto x = out.getSample (0, i);
+            const auto h = hp2.processHighPass (hp1.processHighPass (x));
+            sum += (double) h * h;
+        }
+
+        return 10.0 * std::log10 (sum + 1.0e-20);
+    };
+
+    const auto none = highEnergyDb (0.0f);
+    const auto some = highEnergyDb (0.3f);
+    const auto full = highEnergyDb (1.0f);
+    std::cout << "         high-band energy: 0% " << juce::String (none, 1) << " dB, 30% "
+              << juce::String (some, 1) << " dB, 100% " << juce::String (full, 1) << " dB" << std::endl;
+    check (some > none + 6.0, "30% clearly adds attack (+" + juce::String (some - none, 1) + " dB above 2 kHz)");
+    check (full > none + 15.0, "100% adds a lot (+" + juce::String (full - none, 1) + " dB above 2 kHz)");
+}
+
 void testVelocity()
 {
     section ("Velocity");
@@ -812,6 +848,7 @@ int main (int argc, char** argv)
     testSilenceWithoutNotes();
     testKickPitch();
     testKickDecay();
+    testClickIsAudible();
     testVelocity();
     testRetriggerDoesNotClick();
     testEnvelopeShape();

@@ -179,9 +179,11 @@ private:
         float fade = 1.0f, fadeStep = 0.0f;   // for the voice being cut off
         uint32_t noise = 1;
         float clickHp = 0.0f;
+        double clickPhase = 0.0;
     };
 
-    float renderVoice (Voice&, const Settings&) noexcept;
+    /** Returns the kick body; adds the click (which skips the kick drive) to `clickOut`. */
+    float renderVoice (Voice&, const Settings&, float& clickOut) noexcept;
     void startVoice (int note, float velocity, const Settings&) noexcept;
     void startEnvelope() noexcept;
     bool detectOnset (float x) noexcept;
