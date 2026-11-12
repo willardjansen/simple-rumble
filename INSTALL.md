@@ -45,4 +45,4 @@ plugin window says when nothing is connected.
   kick track as the audio source.
 - **Bitwig** (untested): use the CLAP; pick the kick track as the side-chain source.
 
-Tested so far: the headless test harness only. Host tests are pending.
+Tested so far: Cubase 15 with the synth kick. Kick In, Live and Bitwig are untested.

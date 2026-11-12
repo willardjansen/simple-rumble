@@ -67,7 +67,8 @@ The CLAP has the same side-chain input. Untested.
 
 ## Tested
 
-Cubase 15: not yet. Live 12 and Bitwig: not yet. The headless harness (`RumbleTest`)
+Cubase 15: the synth kick and rumble, tested. Kick In (side-chain) and dragging the
+loop into Cubase: not yet. Live 12 and Bitwig: not yet. The headless harness (`RumbleTest`)
 covers the kick's pitch and decay, the envelope, chains, ceiling, Kick In detection and
 pass-through, block-size independence, presets, the drag render and state.
 
