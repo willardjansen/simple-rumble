@@ -9,7 +9,7 @@ Already have a kick you like? Switch **Source** to **Kick In** and send it to th
 plugin's side-chain input. The rumble is then built from your kick, and your kick passes
 through as the Punch.
 
-VST3 and CLAP, Windows. Free, AGPLv3.
+VST3 and CLAP, Windows and macOS. Free, AGPLv3.
 
 ## How it sounds the way it does
 
