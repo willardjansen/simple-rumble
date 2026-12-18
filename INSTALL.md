@@ -25,8 +25,8 @@ Then rescan plugins in your DAW.
 
 ### macOS
 
-The build is universal (Apple Silicon and Intel) and needs macOS 11 or later. It has not
-been tested in a DAW on macOS yet. Unzip and put `Simple Rumble.vst3` in:
+The build is universal (Apple Silicon and Intel) and needs macOS 11 or later. It has
+been tested in Cubase on macOS. Unzip and put `Simple Rumble.vst3` in:
 
 ```
 /Library/Audio/Plug-Ins/VST3/
@@ -74,4 +74,5 @@ plugin window says when nothing is connected.
   kick track as the audio source.
 - **Bitwig** (untested): use the CLAP; pick the kick track as the side-chain source.
 
-Tested so far: Cubase 15 with the synth kick. Kick In, Live and Bitwig are untested.
+Tested in Cubase on macOS, and in Cubase, Bitwig and Ableton Live on Windows. Kick In has
+not been confirmed in a DAW yet.

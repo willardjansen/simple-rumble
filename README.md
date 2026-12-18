@@ -205,8 +205,8 @@ parts to it, or free the plugin.
 
 ## Tested
 
-Cubase 15: the synth kick and rumble, tested. Kick In (side-chain) and dragging the
-loop into Cubase: not yet. Live 12 and Bitwig: not yet. The headless harness (`RumbleTest`)
+Tested in Cubase on macOS, and in Cubase, Bitwig and Ableton Live on Windows. Kick In
+(side-chain) and dragging the loop onto a track are not confirmed yet. The headless harness (`RumbleTest`)
 covers the kick's pitch and decay, the envelope, chains, ceiling, Kick In detection and
 pass-through, block-size independence, presets, the drag render and state.
 

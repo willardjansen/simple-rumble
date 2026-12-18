@@ -25,7 +25,7 @@ rumble from a kick you already have.
   track as a WAV that loops seamlessly.
 - **10 presets**, from Warm Room to Hard Techno and Industrial.
 
-**Windows and macOS** (universal), VST3 and CLAP. The macOS build has not been
-tested in a DAW yet. **Tested in Cubase on Windows** (synth kick and rumble).
-Kick In, Ableton Live and Bitwig should work but are untested. See `INSTALL.md` in the
+**Windows and macOS** (universal), VST3 and CLAP.
+**Tested in Cubase on macOS, and in Cubase, Bitwig and Ableton Live on Windows.**
+Kick In (side-chain) should work but has not been confirmed in a DAW. See `INSTALL.md` in the
 download for setup and side-chain routing.
