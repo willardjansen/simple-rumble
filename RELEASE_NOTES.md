@@ -1,3 +1,14 @@
+## Simple Rumble 0.2.0
+
+- **Kick output.** A second output carries the kick alone, without the rumble, Processing or
+  Ceiling. Use it as the side-chain source for a ducker or a phase aligner, so the rumble
+  doesn't confuse them. It is off until you switch it on in your DAW, and the main output
+  sounds the same as before. The README has the steps for Bitwig.
+- **Tune shows its note** next to the frequency, so you can match the kick to your bass.
+
+The Kick output has been used in Bitwig on Windows. In Cubase, Ableton Live and on macOS it
+should work but is untested.
+
 ## Simple Rumble 0.1.1
 
 The first macOS build. The plugin itself is unchanged from 0.1.0, so on Windows there is no
