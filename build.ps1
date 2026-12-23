@@ -47,7 +47,9 @@ if ($Configure -or -not (Test-Path (Join-Path $buildDir 'CMakeCache.txt'))) {
 
 # -------------------------------------------------------------------- build
 Write-Host "==> Building ($Config)" -ForegroundColor Cyan
-& $cmake --build $buildDir --config $Config --parallel
+# Compile files within a target in parallel too, and skip the Standalone nobody installs.
+$env:CL = '/MP8'
+& $cmake --build $buildDir --config $Config --parallel 4 --target RumbleTest SimpleRumble_VST3 SimpleRumble_CLAP
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
 # --------------------------------------------------------------------- test

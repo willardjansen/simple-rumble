@@ -48,6 +48,13 @@ namespace
                            : juce::String (v / 1000.0f, v < 10000.0f ? 2 : 1) + " kHz";
     }
 
+    /** Middle C is C3, as in Cubase, Live and Bitwig. */
+    juce::String hertzAndNote (float v, int max)
+    {
+        const auto note = juce::roundToInt (69.0 + 12.0 * std::log2 (v / 440.0));
+        return hertz (v, max) + " " + juce::MidiMessage::getMidiNoteName (note, true, true, 3);
+    }
+
     juce::String monoText (float v, int max)   { return v <= 20.5f ? juce::String ("Off") : hertz (v, max); }
     juce::String lowPassText (float v, int max){ return v >= 19950.0f ? juce::String ("Off") : hertz (v, max); }
 
@@ -108,7 +115,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleRumbleAudioProcessor::
     // ---------------------------------------------------------------- kick
     {
         auto g = std::make_unique<juce::AudioProcessorParameterGroup> ("kick", "Kick", " | ");
-        g->addChild (floatParam ("kick_tune", "Kick Tune", skewed (30.0f, 120.0f, 55.0f), 48.0f, hertz));
+        g->addChild (floatParam ("kick_tune", "Kick Tune", skewed (30.0f, 120.0f, 55.0f), 48.0f, hertzAndNote));
         g->addChild (boolParam ("kick_keytrack", "Kick Key Track", false));
         g->addChild (floatParam ("kick_sweep", "Kick Sweep", { 0.0f, 60.0f, 1.0f }, 36.0f, semitones));
         g->addChild (floatParam ("kick_sweep_time", "Kick Sweep Time", skewed (2.0f, 300.0f, 40.0f), 40.0f, milliseconds));
@@ -176,7 +183,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleRumbleAudioProcessor::
 SimpleRumbleAudioProcessor::SimpleRumbleAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Kick In", juce::AudioChannelSet::stereo(), false)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                          .withOutput ("Kick", juce::AudioChannelSet::stereo(), false)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
     auto raw = [this] (const juce::String& id)
@@ -234,6 +242,14 @@ bool SimpleRumbleAudioProcessor::isBusesLayoutSupported (const BusesLayout& layo
 
     if (main != juce::AudioChannelSet::mono() && main != juce::AudioChannelSet::stereo())
         return false;
+
+    if (layouts.outputBuses.size() > 1)
+    {
+        const auto kick = layouts.getChannelSet (false, 1);
+
+        if (! kick.isDisabled() && kick != juce::AudioChannelSet::mono() && kick != juce::AudioChannelSet::stereo())
+            return false;
+    }
 
     if (! layouts.inputBuses.isEmpty())
     {
@@ -361,10 +377,17 @@ void SimpleRumbleAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     auto out = getBusBuffer (buffer, false, 0);
 
-    engine.process (out, kickOn ? &kickIn : nullptr, notePositions.data(), noteNumbers.data(),
-                    noteVelocities.data(), numNotes, readSettings());
+    juce::AudioBuffer<float> kickOut;
+    const auto* kickOutBus = getBusCount (false) > 1 ? getBus (false, 1) : nullptr;
+    const auto kickOutOn = kickOutBus != nullptr && kickOutBus->isEnabled();
 
-    for (int ch = out.getNumChannels(); ch < buffer.getNumChannels(); ++ch)
+    if (kickOutOn)
+        kickOut = getBusBuffer (buffer, false, 1);
+
+    engine.process (out, kickOn ? &kickIn : nullptr, notePositions.data(), noteNumbers.data(),
+                    noteVelocities.data(), numNotes, readSettings(), kickOutOn ? &kickOut : nullptr);
+
+    for (int ch = getTotalNumOutputChannels(); ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, buffer.getNumSamples());
 }
 

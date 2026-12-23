@@ -682,6 +682,52 @@ void testProcessor()
            "and is a side-chain (kAux) in VST3");
 }
 
+void testKickOutput()
+{
+    section ("Kick output");
+
+    auto play = [] (SimpleRumbleAudioProcessor& p, int channels, bool rumble)
+    {
+        p.setCurrentProgram (0);
+        p.apvts.getParameter ("rumble")->setValueNotifyingHost (rumble ? 1.0f : 0.0f);
+        p.apvts.getParameter ("punch")->setValueNotifyingHost (p.apvts.getParameter ("punch")->convertTo0to1 (0.0f));
+        prepare (p);
+        juce::AudioBuffer<float> all (channels, 512 * 90);
+        all.clear();
+        for (int b = 0; b < 90; ++b)
+        {
+            juce::AudioBuffer<float> view (all.getArrayOfWritePointers(), channels, b * 512, 512);
+            juce::MidiBuffer midi;
+            if (b == 2)
+                midi.addEvent (juce::MidiMessage::noteOn (1, 36, (juce::uint8) 127), 0);
+            p.processBlock (view, midi);
+        }
+        return all;
+    };
+
+    SimpleRumbleAudioProcessor off, on, dry;
+    check (off.getBusCount (false) == 2 && ! off.getBus (false, 1)->isEnabled(), "exists and starts disabled");
+    check (on.getBus (false, 1)->enable (true) && dry.getBus (false, 1)->enable (true), "can be switched on");
+    check (on.getTotalNumOutputChannels() == 4, "adds two channels");
+
+    const auto plain = play (off, 2, true);
+    const auto both = play (on, 4, true);
+    const auto noRumble = play (dry, 4, false);
+
+    float mainDiff = 0.0f, kickDiff = 0.0f, rumble = 0.0f;
+    for (int i = 0; i < plain.getNumSamples(); ++i)
+    {
+        mainDiff = juce::jmax (mainDiff, std::abs (plain.getSample (0, i) - both.getSample (0, i)));
+        kickDiff = juce::jmax (kickDiff, std::abs (both.getSample (2, i) - noRumble.getSample (2, i)));
+        rumble = juce::jmax (rumble, std::abs (both.getSample (0, i) - noRumble.getSample (0, i)));
+    }
+    check (both.getMagnitude (2, 0, both.getNumSamples()) > 0.3f, "plays the kick");
+    check (mainDiff == 0.0f, "main output is unchanged by it");
+    check (kickDiff == 0.0f && rumble > 0.05f, "carries no rumble, while the main output does");
+    check (on.apvts.getParameter ("kick_tune")->getText (on.apvts.getParameter ("kick_tune")->convertTo0to1 (69.3f), 64)
+               .endsWith ("C#1"), "Tune shows the note: 69.3 Hz is C#1");
+}
+
 void testPresets()
 {
     section ("Presets");
@@ -863,6 +909,7 @@ int main (int argc, char** argv)
     testLoopRender();
 
     testProcessor();
+    testKickOutput();
     testPresets();
     testStateRoundTrip();
 

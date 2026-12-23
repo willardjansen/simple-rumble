@@ -74,5 +74,12 @@ plugin window says when nothing is connected.
   kick track as the audio source.
 - **Bitwig** (untested): use the CLAP; pick the kick track as the side-chain source.
 
+## Side-chaining from the kick only
+
+The second output, **Kick**, has no rumble in it. In **Bitwig**: add it with the
+double-arrow icon > *Add Missing Chains*, turn that chain's volume down, and pick
+*Simple Rumble Chains > Kick (3/4) (PRE)* as the side-chain source.
+
 Tested in Cubase on macOS, and in Cubase, Bitwig and Ableton Live on Windows. Kick In has
-not been confirmed in a DAW yet.
+not been confirmed in a DAW yet. The Kick output has been used in Bitwig on
+Windows only.

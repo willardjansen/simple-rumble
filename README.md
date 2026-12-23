@@ -57,7 +57,7 @@ it a kick rather than a tone.
 
 | Control | What it does | Try |
 |---|---|---|
-| **Tune** | The pitch the kick settles on, 30 to 120 Hz. | 45 to 55 Hz for techno. Tune it to the track's key. |
+| **Tune** | The pitch the kick settles on, 30 to 120 Hz, with the nearest note. MIDI notes don't change it unless Key Track is on. | 45 to 55 Hz for techno. Tune it to the track's key. |
 | **Sweep** | How far above Tune the kick starts, in semitones. | 30 to 48. More is a harder, snappier hit. |
 | **Sweep Time** | How fast the pitch drops. | Short (15 to 30 ms) is punchy. Long (80 ms and up) turns into a "zap". |
 | **Click** | A short tick of attack on top of the kick. | 30 to 60% to cut through a busy mix. |
@@ -160,6 +160,22 @@ right says when no side-chain is connected.
 
 Simple Rumble already plays your kick as the Punch, so mute the original kick track's
 output. Or keep the original kick where it is and set Punch to Off.
+
+### Kick output
+
+A second output, **Kick**, carries the kick alone at its level in the mix, without the
+rumble, Processing or Ceiling. Use it as the side-chain source for Simple Align or a
+ducker, so the rumble doesn't confuse them. It is off until the host switches it on
+(Bitwig always offers it). Leave it out of the mix: the main output already has the kick.
+
+In **Bitwig** (tested):
+
+1. Click the double-arrow icon at the top of the Simple Rumble device and choose **Add
+   Missing Chains**.
+2. Turn the **Kick (3/4)** chain's volume all the way down, so you don't hear the kick
+   twice. Leave **Output (1/2)** alone.
+3. In the other plugin's side-chain menu, choose **Simple Rumble > Simple Rumble Chains >
+   Kick (3/4)**, the **PRE** version: it is taken before the volume you turned down.
 
 ### Drag loop to track
 

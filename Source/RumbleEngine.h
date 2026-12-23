@@ -138,10 +138,12 @@ public:
 
     /** Renders into `out` (1 or 2 channels), replacing what is there.
         `kickIn` is the Kick In bus or null; it is only read in Input mode.
-        Note-ons arrive as positions, notes and velocities (0..1). */
+        Note-ons arrive as positions, notes and velocities (0..1).
+        `kickOut`, if given, gets the kick alone at its level in the mix: no rumble, and
+        none of the processing or ceiling, which work on the two together. */
     void process (juce::AudioBuffer<float>& out, const juce::AudioBuffer<float>* kickIn,
                   const int* notePositions, const int* notes, const float* velocities, int numNotes,
-                  const Settings&);
+                  const Settings&, juce::AudioBuffer<float>* kickOut = nullptr);
 
     /** The envelope's gain at `phase` (0..1 of the length), before Depth. */
     static float envelopeShape (const Settings&, float phase) noexcept;
@@ -202,7 +204,7 @@ private:
                        double bpm) noexcept;
     void processRange (juce::AudioBuffer<float>& out, int start, int n, const juce::AudioBuffer<float>* kickIn,
                        const int* notePositions, const int* notes, const float* velocities, int numNotes,
-                       int& nextNote, const Settings&);
+                       int& nextNote, const Settings&, juce::AudioBuffer<float>* kickOut);
     void startCapture (double length) noexcept;
     void captureSample (float punch, float rumble) noexcept;
     void publishScope() noexcept;

@@ -404,20 +404,21 @@ void RumbleEngine::processChain (ChainState& c, const Chain& p, const float* kic
 //==============================================================================
 void RumbleEngine::process (juce::AudioBuffer<float>& out, const juce::AudioBuffer<float>* kickIn,
                             const int* notePositions, const int* notes, const float* velocities, int numNotes,
-                            const Settings& s)
+                            const Settings& s, juce::AudioBuffer<float>* kickOut)
 {
     const auto total = out.getNumSamples();
     int nextNote = 0;
 
     for (int start = 0; start < total; start += maxBlock)
         processRange (out, start, juce::jmin (maxBlock, total - start), kickIn,
-                      notePositions, notes, velocities, numNotes, nextNote, s);
+                      notePositions, notes, velocities, numNotes, nextNote, s, kickOut);
 }
 
 void RumbleEngine::processRange (juce::AudioBuffer<float>& out, int start, int n,
                                  const juce::AudioBuffer<float>* kickIn,
                                  const int* notePositions, const int* notes, const float* velocities,
-                                 int numNotes, int& nextNote, const Settings& s)
+                                 int numNotes, int& nextNote, const Settings& s,
+                                 juce::AudioBuffer<float>* kickOut)
 {
     const auto len = lengthSamples (s, sr);
     const auto envA = (float) (1.0 - std::exp (-1.0 / (0.0007 * sr)));
@@ -558,6 +559,10 @@ void RumbleEngine::processRange (juce::AudioBuffer<float>& out, int start, int n
     auto* outL = out.getWritePointer (0, start);
     auto* outR = stereo ? out.getWritePointer (1, start) : nullptr;
 
+    const auto kickChannels = kickOut != nullptr ? kickOut->getNumChannels() : 0;
+    auto* kickOutL = kickChannels > 0 ? kickOut->getWritePointer (0, start) : nullptr;
+    auto* kickOutR = kickChannels > 1 ? kickOut->getWritePointer (1, start) : nullptr;
+
     for (int i = 0; i < n; ++i)
     {
         punchGain += levelA * (punchTarget - punchGain);
@@ -565,6 +570,16 @@ void RumbleEngine::processRange (juce::AudioBuffer<float>& out, int start, int n
 
         const auto pl = punchL[(size_t) i] * punchGain;
         const auto pr = punchR[(size_t) i] * punchGain;
+        if (kickOutR != nullptr)
+        {
+            kickOutL[i] = pl * outGain;
+            kickOutR[i] = pr * outGain;
+        }
+        else if (kickOutL != nullptr)
+        {
+            kickOutL[i] = 0.5f * (pl + pr) * outGain;
+        }
+
         const auto rg = envGain[(size_t) i] * rumbleGain;
         const auto rl = rumL[(size_t) i] * rg;
         const auto rr = rumR[(size_t) i] * rg;
